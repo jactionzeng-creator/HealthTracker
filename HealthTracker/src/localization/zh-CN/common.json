@@ -1,0 +1,95 @@
+{
+  "appName": "体质测量",
+  "tabs": {
+    "dashboard": "仪表盘",
+    "calculator": "计算器",
+    "history": "历史",
+    "profile": "我的"
+  },
+  "actions": {
+    "save": "保存",
+    "cancel": "取消",
+    "delete": "删除",
+    "edit": "编辑",
+    "export": "导出",
+    "calculate": "计算",
+    "refresh": "刷新",
+    "confirm": "确认"
+  },
+  "profile": {
+    "title": "个人资料",
+    "gender": "性别",
+    "male": "男",
+    "female": "女",
+    "birthDate": "出生日期",
+    "height": "身高",
+    "unitPref": "单位偏好",
+    "metric": "公制 (cm/kg)",
+    "imperial": "英制 (in/lbs)",
+    "saveSuccess": "个人资料已保存",
+    "notSet": "请先设置个人资料"
+  },
+  "calculator": {
+    "title": "身体成分计算器",
+    "phase1": "阶段1 基础",
+    "phase2": "阶段2 海军方法",
+    "date": "日期",
+    "weight": "体重",
+    "waist": "腰围",
+    "neck": "颈围",
+    "hip": "臀围",
+    "notes": "备注",
+    "results": "计算结果",
+    "noData": "输入数据后点击计算",
+    "needProfile": "请先在「我的」页设置个人资料",
+    "saveSuccess": "记录已保存",
+    "bmi": "BMI",
+    "bmr": "基础代谢率",
+    "bodyFat": "体脂率",
+    "idealWeight": "理想体重",
+    "needMoreData": "需要更多数据（颈围）",
+    "fatMass": "脂肪质量",
+    "leanMass": "瘦体重",
+    "kcalPerDay": "千卡/天",
+    "navyMethod": "美国海军方法"
+  },
+  "history": {
+    "title": "测量历史",
+    "empty": "暂无记录",
+    "deleteConfirm": "确定删除此记录？",
+    "detail": "记录详情",
+    "columns": {
+      "date": "日期",
+      "weight": "体重",
+      "waist": "腰围",
+      "neck": "颈围",
+      "hip": "臀围",
+      "bmi": "BMI",
+      "bmr": "BMR",
+      "bodyFat": "体脂率",
+      "phase": "阶段"
+    }
+  },
+  "charts": {
+    "title": "趋势图表",
+    "weight": "体重",
+    "bmi": "BMI",
+    "bmr": "BMR",
+    "bodyFat": "体脂率",
+    "waist": "腰围",
+    "noData": "暂无数据",
+    "dataPoints": "数据点",
+    "min": "最小",
+    "max": "最大",
+    "avg": "平均"
+  },
+  "export": {
+    "success": "导出成功",
+    "cancelled": "已取消",
+    "noData": "没有数据可导出"
+  },
+  "empty": {
+    "noData": "暂无数据",
+    "addFirst": "添加第一条记录"
+  }
+}

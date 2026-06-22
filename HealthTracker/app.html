@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>体质测量</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f2f5;color:#2c3e50;max-width:480px;margin:0 auto;min-height:100vh}
+.tabs{display:flex;background:#fff;border-bottom:1px solid #ecf0f1;position:sticky;top:0;z-index:10}
+.tab{flex:1;text-align:center;padding:12px 4px 8px;font-size:11px;color:#95a5a6;cursor:pointer;border-bottom:2px solid transparent}
+.tab.on{border-bottom-color:#3498db;color:#3498db;font-weight:600}
+.tab svg{display:block;margin:0 auto 2px;width:22px;height:22px}
+.page{display:none;padding:12px}
+.page.on{display:block}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.title{font-size:17px;font-weight:700;color:#2c3e50;margin-bottom:12px}
+.btn{display:block;width:100%;padding:13px;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;text-align:center}
+.btn-pri{background:#3498db;color:#fff}
+.btn-sec{background:#ecf0f1;color:#2c3e50;border:1px solid #bdc3c7}
+.btn-danger{background:#e74c3c;color:#fff}
+.btn-sm{padding:8px 14px;font-size:13px;border-radius:6px;display:inline-block;width:auto}
+.row{display:flex;align-items:center;margin-bottom:8px}
+.lbl{width:50px;font-size:15px;color:#34495e;flex-shrink:0}
+.inp{flex:1;border:none;border-bottom:1px solid #ddd;font-size:16px;padding:6px 4px;background:transparent;color:#2c3e50}
+.inp:focus{outline:none;border-bottom-color:#3498db}
+.unit{font-size:12px;color:#95a5a6;width:28px;text-align:right}
+.hint{font-size:10px;color:#bdc3c7;margin-left:4px}
+.hr{height:1px;background:#ecf0f1;margin:10px 0}
+.tog{display:flex;gap:8px}
+.tog-btn{flex:1;padding:10px;border-radius:8px;text-align:center;font-size:14px;font-weight:500;background:#ecf0f1;color:#7f8c8d;cursor:pointer;border:none}
+.tog-btn.on{background:#3498db;color:#fff}
+.result-row{display:flex;align-items:center;margin-bottom:6px}
+.r-lbl{width:75px;font-size:14px;color:#34495e}
+.r-val{font-size:18px;font-weight:700;color:#2c3e50;min-width:50px}
+.r-unit{font-size:12px;color:#95a5a6;margin-left:4px}
+.badge{display:inline-block;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:600}
+.err{color:#e74c3c;font-size:14px;text-align:center;padding:8px}
+.msg{color:#27ae60;font-size:13px;text-align:center;padding:8px}
+.fn{font-size:10px;color:#bdc3c7;text-align:center;margin-top:6px}
+.empty{text-align:center;color:#95a5a6;font-size:14px;padding:16px}
+.meta{font-size:13px;color:#7f8c8d;margin-bottom:2px}
+.info{font-size:15px;color:#34495e}
+.grid{display:flex;flex-wrap:wrap;margin-bottom:6px}
+.metric{flex:1;min-width:70px;text-align:center;padding:10px 4px;border-radius:8px;margin:4px}
+.metric .v{font-size:22px;font-weight:700}
+.metric .l{font-size:11px;color:#7f8c8d;margin-top:2px}
+.metric .u{font-size:10px;color:#95a5a6}
+.hist-item{background:#fff;border-radius:10px;padding:14px;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,0,0,.04);cursor:pointer}
+.hist-date{font-weight:600;font-size:14px;margin-bottom:6px}
+.hist-meta{font-size:12px;color:#7f8c8d}
+.hist-row{display:flex;gap:12px;margin-top:4px}
+.hist-v{font-weight:600;font-size:14px}
+.hist-l{font-size:10px;color:#95a5a6}
+.float-btn{position:fixed;bottom:20px;right:20px;width:50px;height:50px;border-radius:25px;background:#e74c3c;color:#fff;border:none;font-size:24px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:5}
+.welcome{padding:32px 16px;text-align:center}
+.welcome h2{font-size:22px;margin-bottom:8px}
+.welcome p{color:#7f8c8d;margin-bottom:16px}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// ============================================================================
+// 计算引擎 (纯 JS)
+// ============================================================================
+function safeLog10(v) { return v<=0 ? NaN : Math.log10(v); }
+
+function calcBMI(wKg, hCm) { const hm=hCm/100; return wKg/(hm*hm); }
+
+function bmiCategory(bmi) {
+  const cats = [
+    [0,18.5,'偏瘦','#3498db'],[18.5,23,'正常','#2ecc71'],[23,25,'超重','#f39c12'],
+    [25,30,'肥胖I级','#e67e22'],[30,Infinity,'肥胖II级','#e74c3c']
+  ];
+  for(const [lo,hi,l,c] of cats) if(bmi>=lo&&bmi<hi) return {label:l,color:c};
+  return {label:'未知',color:'#95a5a6'};
+}
+
+function calcBMR(g, wKg, hCm, age) {
+  if(g==='男'||g==='male'||g==='m') return 10*wKg + 6.25*hCm - 5*age + 5;
+  return 10*wKg + 6.25*hCm - 5*age - 161;
+}
+
+function bodyFatNavy(g, hCm, waist, neck, hip, age) {
+  if(g==='男'||g==='male'||g==='m') {
+    if(!neck||neck<=0||waist<=0||hCm<=0) return null;
+    const a=waist-neck; if(a<=0) return null;
+    const d=1.01774-0.19077*safeLog10(a)+0.15456*safeLog10(hCm);
+    if(isNaN(d)||d<=0) return null;
+    const bf=(495/d)-450; if(bf<2||bf>60) return null;
+    return Math.round(bf*100)/100;
+  }
+  if(!neck||!hip||!age||neck<=0||hip<=0||age<=0||waist<=0) return null;
+  const s=waist+hip-neck;
+  const d=1.0994921-0.0009929*s+0.0000023*(s*s)-0.0001392*age;
+  if(d<=0) return null;
+  const bf=(495/d)-450; if(bf<2||bf>60) return null;
+  return Math.round(bf*100)/100;
+}
+
+function bodyFatCat(g, bf) {
+  if(bf==null) return null;
+  const male=[[0,2,'必需脂肪','#e74c3c'],[2,6,'运动员','#2ecc71'],[6,14,'健身','#27ae60'],[14,18,'可接受','#f39c12'],[18,25,'偏高','#e67e22'],[25,Infinity,'肥胖','#e74c3c']];
+  const female=[[0,10,'必需脂肪','#e74c3c'],[10,14,'运动员','#2ecc71'],[14,21,'健身','#27ae60'],[21,25,'可接受','#f39c12'],[25,32,'偏高','#e67e22'],[32,Infinity,'肥胖','#e74c3c']];
+  const cats=(g==='男'||g==='male'||g==='m')?male:female;
+  for(const [lo,hi,l,c] of cats) if(bf>=lo&&bf<hi) return {label:l,color:c};
+  return null;
+}
+
+function idealWeight(g, hCm) {
+  const hi=hCm/2.54;
+  const r=(g==='男'||g==='male'||g==='m')?52+1.9*Math.max(0,hi-60):49+1.7*Math.max(0,hi-60);
+  const m=(g==='男'||g==='male'||g==='m')?56.2+1.41*Math.max(0,hi-60):53.1+1.36*Math.max(0,hi-60);
+  const h=(g==='男'||g==='male'||g==='m')?48+2.7*Math.max(0,hi-60):45.5+2.2*Math.max(0,hi-60);
+  const d=(g==='男'||g==='male'||g==='m')?50+2.3*Math.max(0,hi-60):45.5+2.3*Math.max(0,hi-60);
+  const ws=[r,m,h,d].map(x=>Math.round(x*10)/10);
+  return {min:Math.min(...ws),max:Math.max(...ws),mid:Math.round(r*10)/10};
+}
+
+function calcAge(dob) { const b=new Date(dob),t=new Date(); let a=t.getFullYear()-b.getFullYear(); const m=t.getMonth()-b.getMonth(); if(m<0||(m===0&&t.getDate()<b.getDate()))a--; return a; }
+
+// ============================================================================
+// 存储层 (localStorage)
+// ============================================================================
+const STORE = {
+  getProfile() { try{return JSON.parse(localStorage.getItem('ht_profile'))}catch{return null} },
+  saveProfile(p) { localStorage.setItem('ht_profile',JSON.stringify(p)) },
+  getMeasurements() { try{return JSON.parse(localStorage.getItem('ht_measurements'))||[]}catch{return[]} },
+  saveMeasurements(ms) { localStorage.setItem('ht_measurements',JSON.stringify(ms)) },
+  addMeasurement(m) { const ms=this.getMeasurements(); m.id=Date.now(); m.createdAt=new Date().toISOString(); ms.unshift(m); this.saveMeasurements(ms); return m; },
+  deleteMeasurement(id) { const ms=this.getMeasurements().filter(m=>m.id!==id); this.saveMeasurements(ms); },
+  getCount() { return this.getMeasurements().length; },
+  getLatest() { const ms=this.getMeasurements(); return ms.length>0?ms[0]:null; }
+};
+
+// ============================================================================
+// App 状态
+// ============================================================================
+let currentTab = 'dashboard';
+
+const tabs = [
+  { id:'dashboard', label:'仪表盘', icon:'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
+  { id:'calculator', label:'计算器', icon:'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z' },
+  { id:'history', label:'历史', icon:'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
+  { id:'profile', label:'我的', icon:'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' },
+];
+
+function render() {
+  const app = document.getElementById('app');
+  const p = STORE.getProfile();
+
+  app.innerHTML = `
+    <div class="tabs">${tabs.map(t => `
+      <div class="tab ${t.id===currentTab?'on':''}" onclick="switchTab('${t.id}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><path d="${t.icon}"/></svg>
+        ${t.label}
+      </div>`).join('')}
+    </div>
+    <div class="page ${currentTab==='dashboard'?'on':''}">${renderDashboard(p)}</div>
+    <div class="page ${currentTab==='calculator'?'on':''}">${renderCalculator(p)}</div>
+    <div class="page ${currentTab==='history'?'on':''}">${renderHistory()}</div>
+    <div class="page ${currentTab==='profile'?'on':''}">${renderProfile(p)}</div>
+  `;
+
+  // 绑定事件
+  if (currentTab==='calculator') bindCalculator();
+  if (currentTab==='profile') bindProfile();
+  if (currentTab==='history') bindHistory();
+}
+
+function switchTab(id) { currentTab=id; render(); window.scrollTo(0,0); }
+
+// ============================================================================
+// 仪表盘
+// ============================================================================
+function renderDashboard(p) {
+  if (!p) return `<div class="welcome"><h2>欢迎使用体质测量</h2><p>请先设置个人资料</p><button class="btn btn-pri" onclick="switchTab('profile')">设置资料</button></div>`;
+  const latest = STORE.getLatest();
+  const count = STORE.getCount();
+  return `
+    <div class="card"><div class="title">个人概览</div><div class="info">性别: ${p.gender} &nbsp; 身高: ${p.heightCm} cm</div></div>
+    ${latest ? `
+    <div class="card"><div class="title">最新测量 (${latest.measuredAt})</div>
+      <div class="grid">
+        <div class="metric" style="background:#3498db11"><div class="v" style="color:#3498db">${latest.bmi.toFixed(1)}</div><div class="l">BMI</div></div>
+        <div class="metric" style="background:#27ae6011"><div class="v" style="color:#27ae60">${latest.bmr.toFixed(0)}</div><div class="l">BMR</div></div>
+        <div class="metric" style="background:#e67e2211"><div class="v" style="color:#e67e22">${latest.bodyFatPct!=null?latest.bodyFatPct.toFixed(1)+'%':'-'}</div><div class="l">体脂率</div></div>
+        <div class="metric" style="background:#2c3e5011"><div class="v" style="color:#2c3e50">${latest.weightKg.toFixed(1)}</div><div class="l">体重</div><div class="u">kg</div></div>
+      </div>
+      <button class="btn btn-sec btn-sm" onclick="switchTab('history')">查看历史 →</button>
+    </div>` : `
+    <div class="card"><div class="title">开始记录</div><div class="empty">还没有测量记录</div><button class="btn btn-pri" onclick="switchTab('calculator')">去计算器</button></div>`}
+    <div class="card"><div class="title">统计</div><div class="info">共 ${count} 条测量记录</div></div>
+  `;
+}
+
+// ============================================================================
+// 计算器
+// ============================================================================
+function renderCalculator(p) {
+  const lastWeight = STORE.getLatest()?.weightKg || 70;
+  const lastWaist = STORE.getLatest()?.waistCm || 80;
+  return `
+    <div class="tog" style="margin-bottom:10px">
+      <button class="tog-btn on" id="phase1btn" onclick="setPhase(1)">阶段1 基础</button>
+      <button class="tog-btn" id="phase2btn" onclick="setPhase(2)">阶段2 海军</button>
+    </div>
+    <div class="card">
+      <div class="title">测量数据</div>
+      <div class="row"><span class="lbl">体重</span><input class="inp" id="weight" type="number" step="0.1" value="${lastWeight}" placeholder="70"><span class="unit">kg</span></div>
+      <div class="row"><span class="lbl">腰围</span><input class="inp" id="waist" type="number" step="0.1" value="${lastWaist}" placeholder="80"><span class="unit">cm</span><span class="hint">肚脐水平</span></div>
+      <div class="row" id="neckRow" style="display:none"><span class="lbl">颈围</span><input class="inp" id="neck" type="number" step="0.1" value="38" placeholder="38"><span class="unit">cm</span><span class="hint">喉结下方</span></div>
+      <div class="row" id="hipRow" style="display:none"><span class="lbl">臀围</span><input class="inp" id="hip" type="number" step="0.1" value="95" placeholder="95"><span class="unit">cm</span><span class="hint">最宽处(女)</span></div>
+      <div class="row"><span class="lbl">备注</span><input class="inp" id="notes" placeholder="选填"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:10px">
+      <button class="btn btn-pri" style="flex:1" onclick="doCalculate()">计算</button>
+      <button class="btn btn-sec" style="flex:1" onclick="doSave()">保存</button>
+    </div>
+    <div id="calcErr"></div>
+    <div id="calcResult"><div class="card"><div class="empty">输入数据后点击"计算"</div></div></div>
+  `;
+}
+
+let calcPhase = 1;
+let lastResults = null;
+
+function setPhase(ph) {
+  calcPhase = ph;
+  document.getElementById('phase1btn').className = 'tog-btn' + (ph===1?' on':'');
+  document.getElementById('phase2btn').className = 'tog-btn' + (ph===2?' on':'');
+  document.getElementById('neckRow').style.display = ph===2?'flex':'none';
+  const p = STORE.getProfile();
+  document.getElementById('hipRow').style.display = (ph===2 && p && p.gender==='女')?'flex':'none';
+}
+
+function bindCalculator() {
+  setPhase(calcPhase);
+  if (lastResults) showResults(lastResults);
+}
+
+function doCalculate() {
+  const p = STORE.getProfile();
+  if (!p) { document.getElementById('calcErr').innerHTML = '<div class="err">请先在「我的」页设置个人资料</div>'; return; }
+  const w=parseFloat(document.getElementById('weight').value);
+  const wa=parseFloat(document.getElementById('waist').value);
+  if (isNaN(w)||isNaN(wa)||w<=0||wa<=0) { document.getElementById('calcErr').innerHTML='<div class="err">请输入有效体重和腰围</div>'; return; }
+
+  let neck=null, hip=null;
+  if (calcPhase===2) {
+    neck=parseFloat(document.getElementById('neck').value);
+    if (isNaN(neck)||neck<=0) { document.getElementById('calcErr').innerHTML='<div class="err">阶段2需要有效颈围</div>'; return; }
+    if (p.gender==='女') {
+      hip=parseFloat(document.getElementById('hip').value);
+      if (isNaN(hip)||hip<=0) { document.getElementById('calcErr').innerHTML='<div class="err">女性阶段2需要有效臀围</div>'; return; }
+    }
+  }
+
+  document.getElementById('calcErr').innerHTML = '';
+  const age = calcAge(p.dateOfBirth);
+  const bmiVal = calcBMI(w, p.heightCm);
+  const bmiCat = bmiCategory(bmiVal);
+  const bmrVal = calcBMR(p.gender, w, p.heightCm, age);
+  const iw = idealWeight(p.gender, p.heightCm);
+  const bf = bodyFatNavy(p.gender, p.heightCm, wa, neck, hip, age);
+  const bfCat = bodyFatCat(p.gender, bf);
+  const fm = bf!=null ? Math.round(w*bf/10000)/100 : null;
+  const lbm = bf!=null ? Math.round((w-(w*bf/100))*100)/100 : null;
+
+  lastResults = {gender:p.gender,age,heightCm:p.heightCm,weightKg:w,waistCm:wa,neckCm:neck,hipCm:hip,bmi:bmiVal,bmiCategory:bmiCat,bmr:bmrVal,idealWeight:iw,bodyFatPct:bf,bodyFatCategory:bfCat,fatMassKg:fm,leanBodyMassKg:lbm,phase:calcPhase,measuredAt:new Date().toISOString().slice(0,10)};
+  showResults(lastResults);
+}
+
+function showResults(r) {
+  let html = '<div class="card"><div class="title">计算结果</div>';
+  html += `<div class="meta">性别:${r.gender} 年龄:${r.age}岁 身高:${r.heightCm}cm</div>`;
+  html += `<div class="meta">体重:${r.weightKg}kg 腰围:${r.waistCm}cm</div>`;
+  if (r.neckCm!=null) html += `<div class="meta">颈围:${r.neckCm}cm${r.hipCm!=null?' 臀围:'+r.hipCm+'cm':''}</div>`;
+  html += '<div class="hr"></div>';
+
+  html += `<div class="result-row"><span class="r-lbl">BMI</span><span class="r-val">${r.bmi.toFixed(1)}</span><span class="badge" style="background:${r.bmiCategory.color}22;color:${r.bmiCategory.color}">${r.bmiCategory.label}</span></div>`;
+  html += `<div class="result-row"><span class="r-lbl">基础代谢</span><span class="r-val">${r.bmr.toFixed(0)}</span><span class="r-unit">千卡/天</span></div>`;
+  html += `<div class="result-row"><span class="r-lbl">理想体重</span><span class="r-val">${r.idealWeight.min}~${r.idealWeight.max}</span><span class="r-unit">kg</span></div>`;
+  html += '<div class="hr"></div>';
+
+  if (r.bodyFatPct!=null) {
+    const c = r.bodyFatCategory?.color || '#e74c3c';
+    html += `<div class="result-row"><span class="r-lbl">体脂率</span><span class="r-val" style="color:${c}">${r.bodyFatPct.toFixed(1)}%</span><span class="badge" style="background:${c}22;color:${c}">${r.bodyFatCategory?.label||''}</span></div>`;
+    html += `<div class="result-row"><span class="r-lbl">脂肪质量</span><span class="r-val">${r.fatMassKg.toFixed(1)}</span><span class="r-unit">kg</span></div>`;
+    html += `<div class="result-row"><span class="r-lbl">瘦体重</span><span class="r-val">${r.leanBodyMassKg.toFixed(1)}</span><span class="r-unit">kg</span></div>`;
+    html += `<div class="fn">(美国海军方法·阶段${r.phase})</div>`;
+  } else {
+    html += '<div class="err">体脂率: 切换到阶段2并输入颈围才能计算</div>';
+  }
+  html += '</div>';
+  document.getElementById('calcResult').innerHTML = html;
+}
+
+function doSave() {
+  if (!lastResults) { alert('请先点击计算'); return; }
+  const notes = document.getElementById('notes')?.value || '';
+  STORE.addMeasurement({...lastResults, notes});
+  lastResults = null;
+  document.getElementById('calcResult').innerHTML = '<div class="card"><div class="msg">已保存!</div></div>';
+  document.getElementById('calcErr').innerHTML = '';
+}
+
+// ============================================================================
+// 历史记录
+// ============================================================================
+function renderHistory() {
+  const ms = STORE.getMeasurements();
+  if (ms.length===0) return '<div class="card"><div class="empty">暂无记录</div></div>';
+  return `
+    <div style="margin-bottom:8px;text-align:right;font-size:13px;color:#7f8c8d">${ms.length} 条记录 &nbsp; <button class="btn btn-sec btn-sm" onclick="exportCSV()">导出CSV</button></div>
+    ${ms.map(m => `
+      <div class="hist-item" onclick="showDetail(${m.id})">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="hist-date">${m.measuredAt}</span>
+          <button class="btn btn-danger btn-sm" style="padding:4px 10px;font-size:11px" onclick="event.stopPropagation();deleteRec(${m.id})">删除</button>
+        </div>
+        <div class="hist-row">
+          <div><div class="hist-v">${m.bmi.toFixed(1)}</div><div class="hist-l">BMI</div></div>
+          <div><div class="hist-v">${m.bmr.toFixed(0)}</div><div class="hist-l">BMR</div></div>
+          <div><div class="hist-v">${m.bodyFatPct!=null?m.bodyFatPct.toFixed(1)+'%':'-'}</div><div class="hist-l">体脂率</div></div>
+          <div><div class="hist-v">${m.weightKg.toFixed(1)}kg</div><div class="hist-l">体重</div></div>
+        </div>
+        <div class="hist-meta">阶段${m.phase} ${m.notes||''}</div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function bindHistory() {}
+function showDetail(id) {
+  const m = STORE.getMeasurements().find(x=>x.id===id);
+  if (!m) return;
+  alert(`记录 #${m.id}\n日期: ${m.measuredAt}\n体重: ${m.weightKg}kg  腰围: ${m.waistCm}cm\n颈围: ${m.neckCm||'-'}cm  臀围: ${m.hipCm||'-'}cm\nBMI: ${m.bmi.toFixed(1)}  BMR: ${m.bmr.toFixed(0)}千卡/天\n体脂率: ${m.bodyFatPct!=null?m.bodyFatPct.toFixed(1)+'%':'数据不足'}\n阶段: ${m.phase}`);
+}
+function deleteRec(id) { if (confirm('确定删除?')) { STORE.deleteMeasurement(id); render(); } }
+function exportCSV() {
+  const ms = STORE.getMeasurements();
+  if (ms.length===0) return alert('无数据');
+  let csv = '日期,体重(kg),腰围(cm),颈围(cm),臀围(cm),BMI,BMR,体脂率(%),阶段,备注\n';
+  ms.forEach(m => csv += [m.measuredAt,m.weightKg,m.waistCm,m.neckCm||'',m.hipCm||'',m.bmi.toFixed(1),m.bmr.toFixed(0),m.bodyFatPct!=null?m.bodyFatPct.toFixed(1):'',m.phase,m.notes||''].join(',')+'\n');
+  const blob = new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='health_data.csv'; a.click();
+}
+
+// ============================================================================
+// 个人资料
+// ============================================================================
+function renderProfile(p) {
+  return `
+    <div class="card">
+      <div class="title">基本信息</div>
+      <div style="font-size:14px;color:#7f8c8d;margin-bottom:6px">性别</div>
+      <div class="tog">
+        <button class="tog-btn ${p&&p.gender==='男'?'on':''}" id="genderM" onclick="selectGender('男')">男</button>
+        <button class="tog-btn ${p&&p.gender==='女'?'on':''}" id="genderF" onclick="selectGender('女')">女</button>
+      </div>
+      <div style="font-size:14px;color:#7f8c8d;margin:12px 0 6px">出生日期</div>
+      <div style="display:flex;gap:4px;align-items:center">
+        <input class="inp" id="birthY" type="number" value="${p?new Date(p.dateOfBirth).getFullYear():1990}" placeholder="1990" maxlength="4" style="width:60px;text-align:center">
+        <span style="font-size:14px;color:#7f8c8d">年</span>
+        <input class="inp" id="birthM" type="number" value="${p?new Date(p.dateOfBirth).getMonth()+1:6}" placeholder="6" maxlength="2" style="width:42px;text-align:center">
+        <span style="font-size:14px;color:#7f8c8d">月</span>
+        <input class="inp" id="birthD" type="number" value="${p?new Date(p.dateOfBirth).getDate():15}" placeholder="15" maxlength="2" style="width:42px;text-align:center">
+        <span style="font-size:14px;color:#7f8c8d">日</span>
+      </div>
+      <div style="font-size:14px;color:#7f8c8d;margin:12px 0 6px">身高 (cm)</div>
+      <input class="inp" id="height" type="number" value="${p?p.heightCm:170}" step="0.1" placeholder="170">
+    </div>
+    <button class="btn btn-pri" onclick="saveProfile()" style="margin-bottom:10px">保存资料</button>
+    <div id="profileMsg"></div>
+    <div class="card">
+      <div class="title">关于</div>
+      <div style="font-size:15px">体质测量 v1.0</div>
+      <div style="font-size:12px;color:#95a5a6">美国海军体脂率 · Mifflin-St Jeor BMR</div>
+      <div style="font-size:12px;color:#95a5a6">亚洲-太平洋 BMI 分类标准</div>
+    </div>
+  `;
+}
+
+let profileGender = '男';
+function selectGender(g) { profileGender=g; document.getElementById('genderM').className='tog-btn'+(g==='男'?' on':''); document.getElementById('genderF').className='tog-btn'+(g==='女'?' on':''); }
+
+function bindProfile() {
+  const p = STORE.getProfile();
+  if (p) profileGender = p.gender;
+}
+
+function saveProfile() {
+  const y=parseInt(document.getElementById('birthY').value);
+  const m=parseInt(document.getElementById('birthM').value);
+  const d=parseInt(document.getElementById('birthD').value);
+  const h=parseFloat(document.getElementById('height').value);
+  if (isNaN(h)||h<=0||h>300) { document.getElementById('profileMsg').innerHTML='<div class="err">身高需1-300</div>'; return; }
+  const dob = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  STORE.saveProfile({gender:profileGender, dateOfBirth:dob, heightCm:h});
+  document.getElementById('profileMsg').innerHTML='<div class="msg">已保存!</div>';
+  setTimeout(()=>{ document.getElementById('profileMsg').innerHTML=''; }, 2000);
+}
+
+// ============================================================================
+// 启动
+// ============================================================================
+render();
+</script>
+</body>
+</html>

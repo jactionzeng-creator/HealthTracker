@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "体质测量",
+    "slug": "health-tracker",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "health-tracker",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#f0f2f5"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.healthtracker.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#f0f2f5"
+      },
+      "package": "com.healthtracker.app"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-localization",
+      "expo-font"
+    ]
+  }
+}

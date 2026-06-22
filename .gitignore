@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Node / React Native
+node_modules/
+.expo/
+*.tsbuildinfo
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Database (local data)
+data/*.db
+
+# Logs
+*.log
+
+# Claude Code local settings
+.claude/
+
+# Environment
+.env
+.env.local
